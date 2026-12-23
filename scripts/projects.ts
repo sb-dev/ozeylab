@@ -57,6 +57,18 @@ export function ingest(root: string, id: string, filename: string, sourceId: str
   return { changed: true, sourceId, sha256: digest, path: relative, extraction: version.extraction };
 }
 
+export function archiveAssessment(root: string, id: string) {
+  const dir = projectPath(root, id), p = block(path.join(dir, 'project.md'));
+  if (!p.assessment?.revision) throw new Error('No assessment to archive.');
+  const target = path.join(dir, 'assessments', slug(p.assessment.revision));
+  if (fs.existsSync(target)) throw new Error('Assessment archive already exists; inspect before editing.');
+  fs.mkdirSync(target, { recursive: true });
+  for (const name of ['project.md', 'case-study.md', 'naming.md', 'finance']) {
+    if (fs.existsSync(path.join(dir, name))) fs.cpSync(path.join(dir, name), path.join(target, name), { recursive: true });
+  }
+  return target;
+}
+
 export function withdraw(root: string, id: string, sourceId: string, reason: string) {
   if (!reason) throw new Error('Withdrawal needs a reason.');
   const file = path.join(projectPath(root, id), '.wiki/source-registry.md'), registry = block(file);

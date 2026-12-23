@@ -63,3 +63,35 @@ creating competing metadata files. Finance uses JSON files for reproducible arit
 The CLI writes atomically per file and serialises local commands with a root lock.
 A complete multi-file update is accepted as one reviewed Git change. If interrupted,
 inspect the uncommitted diff, rerun checks and finish or discard the whole proposal.
+
+## Monthly assessments
+
+`project.md` records `discovery.month` (the UTC report month) and
+`discovery.key` (normalised buyer and problem) for monthly cases. An existing
+case also needs the same ID and matching prior assessment to enter maintenance.
+The assessment revision is `reports-YYYY-MM`. The review input hash covers the
+checked-out revision, run details, search log, screened candidates, cases,
+sources, pilots, models and results. The review's `caseHash` covers the written
+case, including the screen and pilot. A change requires a new review.
+
+The research output holds one `screen` per candidate. Use each criterion from
+[the shared screen](../processes/opportunity-screen.md) once with a verdict
+and a reason. The reason for at least one check must cite that month's report.
+A null `assessment` defers a candidate unless a failure already excludes it.
+A finalist with outstanding concerns remains conditional.
+
+The proposed pilot names a modelled option other than the baseline. Its target
+counts successes in a named sample over a positive number of days. Its cash
+and time limits are proposed constraints. A review pass establishes neither
+a completed test nor spending authority. Screens never set lifecycle states.
+
+A research source is an original JSON note preserved by `ingest`. Its ID is
+stable across editions. The hash identifies the note. The publisher, title,
+date, HTTPS URL and locator identify the original report. The claim and limit
+explain what it supports. Cite the source ID in both the case and the wiki.
+The coordinator adds the link and note hash to both. The website contains only
+the buyer, user, niche, workflow, problem, proposed outcome, uncertainty, test
+and supporting references with the entry ID and title. It omits finance,
+review records and the search log. The review records a hash of each public
+entry including its references. Validation checks this hash and verifies that
+the HTML still matches the catalogue data.

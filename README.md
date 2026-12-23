@@ -34,6 +34,14 @@ Then ask your agent:
 
 More commands and examples: [Usage](docs/usage.md).
 
+## Monthly opportunity catalogue
+
+The [monthly workflow](docs/automation.md#monthly-opportunities) screens up to
+six report-backed ideas. It proposes up to two reviewed cases in a draft PR.
+Each [screen](processes/opportunity-screen.md) asks who pays, who does the work
+and what would change their decision. The catalogue links the original sources
+and gives each test a measurable target and a stop rule.
+
 ## Core skills
 
 | Skill | Purpose |

@@ -1,0 +1,168 @@
+name: Monthly opportunities
+on:
+  schedule:
+    - cron: '23 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: ozeylab-maintenance
+  cancel-in-progress: false
+
+env:
+  CODEX_MODEL: gpt-6.3-astra
+  CODEX_EFFORT: high
+
+jobs:
+  research:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      date: ${{ steps.start.outputs.date }}
+      month: ${{ steps.start.outputs.month }}
+      needed: ${{ steps.edition.outputs.needed }}
+      research: ${{ steps.discover.outputs.final-message }}
+    steps:
+      - uses: &checkout actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: &clean
+          persist-credentials: false
+      - uses: &node actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: &node-version
+          node-version: '24'
+      - id: start
+        run: node scripts/monthly.ts start
+      - name: Check for an existing edition before calling Codex
+        id: edition
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MONTH: ${{ steps.start.outputs.month }}
+        run: |
+          set -euo pipefail
+          branch="research/$MONTH"
+          if [[ -f catalogue/opportunities.json ]]; then
+            accepted=$(jq -er .month catalogue/opportunities.json)
+            if [[ "$accepted" == "$MONTH" ]]; then
+              echo "Edition already accepted."
+              exit 0
+            fi
+          fi
+          count=$(gh pr list --head "$branch" --base "$GITHUB_REF_NAME" --json number --jq length)
+          if [[ "$count" != 0 ]]; then
+            echo "There is already a proposal for this month."
+            exit 0
+          fi
+          gh auth setup-git
+          existing=$(git ls-remote origin "refs/heads/$branch")
+          if [[ -n "$existing" ]]; then
+            echo "::error::Inspect $branch and open its PR before retrying. No new research was run."
+            exit 1
+          fi
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+      - uses: &codex openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
+        id: discover
+        if: steps.edition.outputs.needed == 'true'
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          safety-strategy: drop-sudo
+          permission-profile: ':read-only'
+          codex-version: '0.179.0'
+          model: ${{ env.CODEX_MODEL }}
+          effort: ${{ env.CODEX_EFFORT }}
+          codex-args: '["--ephemeral","-c","web_search=\"live\""]'
+          prompt-file: outputs/research.md
+          output-schema-file: outputs/research-schema.json
+
+  review:
+    needs: research
+    if: needs.research.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      review: ${{ steps.challenge.outputs.final-message }}
+    steps:
+      - uses: *checkout
+        with: *clean
+      - uses: *node
+        with: *node-version
+      - name: Check shortlists and sources before modelling finalists
+        env:
+          RESEARCH_DATE: ${{ needs.research.outputs.date }}
+          RESEARCH: ${{ needs.research.outputs.research }}
+        run: node scripts/monthly.ts review
+      - uses: *codex
+        id: challenge
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          safety-strategy: drop-sudo
+          permission-profile: ':read-only'
+          codex-version: '0.179.0'
+          model: ${{ env.CODEX_MODEL }}
+          effort: ${{ env.CODEX_EFFORT }}
+          codex-args: '["--ephemeral","-c","web_search=\"live\""]'
+          prompt-file: processes/review-opportunities.md
+          output-schema-file: outputs/review-schema.json
+
+  propose:
+    needs: [research, review]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      MONTH: ${{ needs.research.outputs.month }}
+    steps:
+      - uses: *checkout
+        with: *clean
+      - uses: *node
+        with: *node-version
+      - name: Verify the independent review and assemble project records
+        id: candidate
+        env:
+          RESEARCH_DATE: ${{ needs.research.outputs.date }}
+          RESEARCH: ${{ needs.research.outputs.research }}
+          REVIEW: ${{ needs.review.outputs.review }}
+        run: node scripts/monthly.ts propose
+      - name: Check candidate and save a recoverable patch
+        if: steps.candidate.outputs.changed == 'true'
+        run: |
+          npm run check
+          git add -- projects catalogue
+          git diff --cached --binary > outputs/proposal.patch
+          cp -r catalogue outputs/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: opportunities-${{ env.MONTH }}
+          path: |
+            outputs/search.json
+            outputs/review.json
+            outputs/proposal.patch
+            outputs/catalogue/
+          retention-days: 35
+      - name: Open a proposal from the checked revision
+        if: steps.candidate.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="research/$MONTH"
+          gh auth setup-git
+          test "$(git ls-remote origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          git log -3 --format=%s
+          cat AGENTS.md CONTRIBUTING.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "feature: Propose opportunities from $MONTH reports" \
+            -m "Record reviewed evidence and compare routes under repository design sections 5, 6 and 8." \
+            -m "Co-Authored-By: $CODEX_MODEL <noreply@openai.com>"
+          git push --force-with-lease="refs/heads/$branch:" origin "HEAD:refs/heads/$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          url=$(gh pr create --draft --head "$branch" --base "$GITHUB_REF_NAME" \
+            --title "Monthly opportunities from $MONTH" \
+            --body "Review the sources, financial assumptions and pilot thresholds. See search.json in the run artefact for exclusions. No route has been selected. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          test "$(gh pr view "$url" --json headRefOid --jq .headRefOid)" = "$(git rev-parse HEAD)"
+          echo "Draft proposal $url" >> "$GITHUB_STEP_SUMMARY"
