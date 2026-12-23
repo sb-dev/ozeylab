@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { json, write, writeJSON, slug, block, projectPath } from './core.ts';
+import { hash, json, write, writeJSON, slug, block, projectPath } from './core.ts';
 import { dueProjects } from './projects.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,8 +23,25 @@ try {
   if (event && process.env.GITHUB_EVENT_NAME === 'push') {
     if (!/^[a-f0-9]{40}$/.test(event.before) || /^0+$/.test(event.before)) throw new Error('Cannot resolve the prior push revision. Use an explicit run.');
     const changed = git(['diff', '--name-only', event.before, 'HEAD']).split('\n');
-    const ids = [...new Set(changed.map(f => /^projects\/([^/]+)\/sources\//.exec(f)?.[1]).filter(Boolean))];
-    queue = ids.map(id => ({ id: slug(id!), budget: block(path.join(projectPath(root, id!), 'project.md')).review.budget }));
+    const ids = new Set<string>();
+    for (const file of changed) {
+      const match = /^projects\/([^/]+)\/(sources\/.+)$/.exec(file);
+      if (!match) continue;
+      const [, id, relative] = match;
+      const dir = projectPath(root, id);
+      // A monthly proposal already incorporated its own sources. A manual addition still queues work.
+      if (block(path.join(dir, 'project.md')).discovery && fs.existsSync(path.join(root, file))) {
+        const sources = block(path.join(dir, '.wiki/source-registry.md')).sources;
+        const digest = hash(fs.readFileSync(path.join(root, file)));
+        if (sources.some((s: any) => {
+          const v = s.versions.at(-1);
+          const input = s.id === 'description' && relative === 'sources/input/description.md';
+          return (v.path === relative || input) && v.status === 'current' && v.incorporation === 'incorporated' && v.sha256 === digest;
+        })) continue;
+      }
+      ids.add(id);
+    }
+    queue = [...ids].map(id => ({ id, budget: block(path.join(projectPath(root, id), 'project.md')).review.budget }));
   }
   if (!Number.isInteger(config.maxProjectsPerRun) || config.maxProjectsPerRun < 1 || config.maxProjectsPerRun > 10) throw new Error('Invalid project run bound.');
   writeJSON(path.join(root, 'outputs/queue.json'), queue);

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { block, setBlock, read, json, write, writeJSON, slug, projectPath, lock } from './core.ts';
-import { createProject, ingest, withdraw, indexText, installSkills, dueProjects } from './projects.ts';
+import { block, read, json, write, writeJSON, slug, projectPath, lock } from './core.ts';
+import { archiveAssessment, createProject, ingest, withdraw, indexText, installSkills, dueProjects } from './projects.ts';
 import { calculate } from './finance.ts';
 import { validate } from './validate.ts';
 import { bootstrap } from './bootstrap.ts';
@@ -32,15 +32,7 @@ try {
     }
     case 'withdraw': out(lock(root, () => withdraw(root, args[0], args[1], args[2]))); break;
     case 'archive': {
-      const dir = projectPath(root, args[0]), p = block(path.join(dir, 'project.md'));
-      if (!p.assessment?.revision) throw new Error('No assessment to archive.');
-      const target = path.join(dir, 'assessments', slug(p.assessment.revision));
-      out(lock(root, () => {
-        if (fs.existsSync(target)) throw new Error('Assessment archive already exists; inspect before editing.');
-        fs.mkdirSync(target, { recursive: true });
-        for (const name of ['project.md', 'case-study.md', 'naming.md', 'finance']) if (fs.existsSync(path.join(dir, name))) fs.cpSync(path.join(dir, name), path.join(target, name), { recursive: true });
-        return target;
-      })); break;
+      out(lock(root, () => archiveAssessment(root, args[0]))); break;
     }
     case 'finance': {
       const dir = path.join(projectPath(root, args[0]), 'finance');

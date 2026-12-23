@@ -63,3 +63,21 @@ creating competing metadata files. Finance uses JSON files for reproducible arit
 The CLI writes atomically per file and serialises local commands with a root lock.
 A complete multi-file update is accepted as one reviewed Git change. If interrupted,
 inspect the uncommitted diff, rerun checks and finish or discard the whole proposal.
+
+## Monthly assessments
+
+`project.md` records `discovery.month` (the UTC report month) and
+`discovery.key` (normalised buyer and problem) for monthly cases. An existing
+case also needs the same ID and matching prior assessment to enter maintenance.
+The assessment revision is `reports-YYYY-MM`. The review input hash covers the
+checked-out revision, run details, search log, cases, sources, models and results.
+
+A research source is an original JSON note preserved by `ingest`. Its ID is
+stable across editions. The hash identifies the note. The publisher, title,
+date, HTTPS URL and locator identify the original report. The claim and limit
+explain what it supports. Cite the source ID in both the case and the wiki.
+The coordinator adds the link and note hash to both. The website contains only
+the public opportunity fields and supporting references. It omits finance,
+review records and the search log. The review records a hash of each public
+entry including its references. Validation checks this hash and verifies that
+the HTML still matches the catalogue data.

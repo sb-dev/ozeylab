@@ -24,7 +24,7 @@ export function block(file: string) {
   return JSON.parse(m[1]);
 }
 export function setBlock(file: string, data: unknown) {
-  write(file, read(file).replace(/```json\n[\s\S]*?\n```/, '```json\n' + JSON.stringify(data, null, 2) + '\n```'));
+  write(file, read(file).replace(/```json\n[\s\S]*?\n```/, () => '```json\n' + JSON.stringify(data, null, 2) + '\n```'));
 }
 export const projectPath = (root: string, id: string) => path.join(root, 'projects', slug(id));
 export function projectDirs(root: string) {

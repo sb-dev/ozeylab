@@ -34,6 +34,13 @@ Then ask your agent:
 
 More commands and examples: [Usage](docs/usage.md).
 
+## Monthly opportunity catalogue
+
+A [scheduled Codex workflow](docs/automation.md#monthly-opportunities) finds
+recent consultancy reports, researches possible buyers and tests each proposal
+against independent evidence. It opens a draft PR with reviewed case studies
+and a website catalogue. Each entry links to the reports that support it.
+
 ## Core skills
 
 | Skill | Purpose |

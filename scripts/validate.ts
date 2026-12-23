@@ -2,6 +2,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { block, json, read, hash, states, files, projectDirs, contained, slug } from './core.ts';
 import { calculate } from './finance.ts';
+import { catalogueHtml } from './catalogue.ts';
+
+function checkCatalogue(root: string) {
+  const dir = path.join(root, 'catalogue');
+  if (!fs.existsSync(dir)) return;
+  const { month, opportunities } = json(path.join(dir, 'opportunities.json'));
+  if (read(path.join(dir, 'index.html')) !== catalogueHtml(month, opportunities)) {
+    throw new Error('Catalogue HTML differs from the public records.');
+  }
+  for (const card of opportunities) {
+    const review = block(path.join(root, 'projects', slug(card.id), 'reviews', 'reports-' + month + '.md'));
+    if (review.result !== 'pass' || review.assessment !== 'reports-' + month || review.cardHash !== hash(JSON.stringify(card))) {
+      throw new Error('Catalogue entry or references differ from the reviewed version: ' + card.id);
+    }
+  }
+}
 
 export function validate(root: string, only?: string) {
   const errors: string[] = [];
@@ -65,6 +81,9 @@ export function validate(root: string, only?: string) {
     const content = read(file), name = path.basename(path.dirname(file));
     if (!content.startsWith(`---\nname: ${name}\ndescription: `) || !content.includes(`processes/${name}.md`)) errors.push(`Invalid skill or process link: ${name}`);
     if (!fs.existsSync(path.join(root, 'processes', `${name}.md`))) errors.push(`Missing process: ${name}`);
+  }
+  if (!only) {
+    try { checkCatalogue(root); } catch (error: any) { errors.push('catalogue: ' + error.message); }
   }
   return errors;
 }

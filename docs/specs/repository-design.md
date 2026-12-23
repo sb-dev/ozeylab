@@ -219,6 +219,7 @@ GitHub Actions and agent tools run the same processes. The [current llm-wiki tre
 
 | Trigger | Action |
 | --- | --- |
+| First of each month or explicit monthly dispatch | Discover up to two opportunities from the previous month’s consultancy reports. Research, calculate and independently review each case. Propose the records and referenced website catalogue together in one draft PR. |
 | New, changed, superseded or withdrawn inputs | Detect the affected project and source revisions; run intake and case creation or maintenance. |
 | Explicit naming, domain-check, refresh or bootstrap request | Run the requested skill for the named project and recorded scope; selection and bootstrap refresh relevant domain evidence. |
 | A case reaches its configured review date | Refresh material time-sensitive evidence within the run budget. |
