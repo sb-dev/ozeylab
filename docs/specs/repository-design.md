@@ -126,6 +126,8 @@ Each serious option includes its intended users and outcome, operating model, de
 
 Use a relevant baseline. Include domain sale when an owned domain is part of the decision. Otherwise compare with no new commitment, continuing the current approach, or an available asset sale. Do not invent a domain asset.
 
+Use the [shared opportunity screen](../../processes/opportunity-screen.md) for commercial offers after exploration. Its nine categories describe starting offers. The six families still guide the comparison and repository profiles. An idea may warrant a limited test while evidence is incomplete. Keep the test separate from route selection, customer results and the decision to scale. See [case study workflow §11](case-study-workflow.md#11-changes-to-the-supplied-os).
+
 ### Financial outputs
 
 For each serious option, calculate setup cash and owner hours, remaining work, peak funding needs, downside/central/upside scenarios, and the thresholds that can change the ranking. For commercial options, also calculate time to first cash, cash recovery, operating cash after costs and owner economic result. Include conditional sale proceeds and a no-sale outcome when sale is a credible route. Include required domain acquisition, registration, renewal and transfer costs once in the relevant option and launch funding. Reference the dated quotes; distinguish resale asking prices from agreed costs and include unresolved costs in the uncertainty analysis.
@@ -219,7 +221,7 @@ GitHub Actions and agent tools run the same processes. The [current llm-wiki tre
 
 | Trigger | Action |
 | --- | --- |
-| First of each month or explicit monthly dispatch | Discover up to two opportunities from the previous month’s consultancy reports. Research, calculate and independently review each case. Propose the records and referenced website catalogue together in one draft PR. |
+| First of each month or explicit monthly dispatch | Screen up to six candidates from the previous month’s consultancy reports. Assess up to two. Independently review the evidence, exclusions and calculations. Propose the records and referenced website catalogue together in one draft PR. |
 | New, changed, superseded or withdrawn inputs | Detect the affected project and source revisions; run intake and case creation or maintenance. |
 | Explicit naming, domain-check, refresh or bootstrap request | Run the requested skill for the named project and recorded scope; selection and bootstrap refresh relevant domain evidence. |
 | A case reaches its configured review date | Refresh material time-sensitive evidence within the run budget. |

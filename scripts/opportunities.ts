@@ -4,6 +4,7 @@ import { block, files, hash, projectDirs, projectPath, read, setBlock, slug, wri
 import { archiveAssessment, createProject, indexText, ingest } from './projects.ts';
 import { calculate } from './finance.ts';
 import { catalogueHtml, type Card } from './catalogue.ts';
+import { checkPilot, citations, required, screenCandidate, screenMarkdown, testPlan } from './screen.ts';
 import { validate } from './validate.ts';
 
 export const publishers = [
@@ -20,19 +21,15 @@ export function reportMonth(date: string) {
   return d.toISOString().slice(0, 7);
 }
 
-function required(...values: string[]) {
-  if (values.some(v => typeof v !== 'string' || !v.trim() || v.includes('\0'))) throw new Error('Missing research field.');
-}
-
 function problemKey(item: { buyer: string, problem: string }) {
   return (item.buyer + ' ' + item.problem).toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function checkEvidence(item: any, month: string) {
-  let fresh = false, independent = false;
+function checkSources(sources: any[], month: string) {
   const ids = new Set(['description']), urls = new Set();
-  for (const s of item.sources) {
+  for (const s of sources) {
     required(s.id, s.title, s.publisher, s.url, s.published, s.locator, s.claim, s.limit);
+    citations([s.publisher, s.title, s.locator, s.claim, s.limit].join('\n'), new Set());
     const url = new URL(s.url);
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.pathname === '/' ||
         !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(url.hostname) || /[\s<>]/.test(s.url)) {
@@ -54,18 +51,22 @@ function checkEvidence(item: any, month: string) {
     if (ids.has(slug(s.id)) || urls.has(page)) throw new Error('Duplicate source ID or page.');
     ids.add(s.id);
     urls.add(page);
-    if (!item.caseStudy.includes('[' + s.id + ']') || !item.synthesis.includes('[' + s.id + ']')) {
+  }
+}
+
+function checkAssessment(item: any) {
+  const { caseStudy, synthesis, ontology, sources, pilot } = item;
+  required(caseStudy, synthesis, ontology, item.uncertainty, item.recommendation);
+  checkPilot(pilot);
+  if (!sources.some((s: any) => s.kind === 'independent')) throw new Error('Need independent evidence.');
+  const ids = new Set<string>(sources.map((s: any) => s.id));
+  citations(ontology, ids);
+  citations([item.uncertainty, testPlan(pilot)].join('\n'), new Set());
+  for (const text of [caseStudy, synthesis]) {
+    if (citations(text, ids).size !== ids.size) {
       throw new Error('Cite each source ID in both the case study and synthesis.');
     }
-    if (publisher && s.published.startsWith(month)) fresh = true;
-    if (!publisher) independent = true;
   }
-  for (const text of [item.caseStudy, item.synthesis]) {
-    for (const [, id] of text.matchAll(/\[([a-z0-9-]+)\]/g)) {
-      if (!ids.has(id) || id === 'description') throw new Error('Unknown source ID: ' + id);
-    }
-  }
-  if (!fresh || !independent) throw new Error('Need a new consultancy report and independent evidence.');
 }
 
 function financials(item: any, assessment: string, decisionDate: string) {
@@ -92,6 +93,7 @@ function financials(item: any, assessment: string, decisionDate: string) {
   if (names.size < 2 || !names.has('baseline') || !names.has(item.recommendation)) {
     throw new Error('Model a baseline, an alternative and the recommended option.');
   }
+  if (item.pilot.option === 'baseline' || !names.has(item.pilot.option)) throw new Error('Pilot needs a modelled alternative.');
   return options;
 }
 
@@ -99,35 +101,44 @@ function financials(item: any, assessment: string, decisionDate: string) {
 export function prepare(root: string, run: Run, data: any) {
   const month = reportMonth(run.date);
   required(data.searchLog, run.url, run.commit, run.model, run.effort);
-  if (data.complete !== true || !Array.isArray(data.opportunities) || data.opportunities.length > 2) {
-    throw new Error('Incomplete search or too many opportunities.');
+  if (data.complete !== true || !Array.isArray(data.candidates) || data.candidates.length > 6) {
+    throw new Error('Incomplete search or too many candidates.');
   }
   const projects = projectDirs(root).map(d => block(path.join(d, 'project.md')));
   const seen = new Set();
   const assessment = 'reports-' + month;
-  const proposals = data.opportunities.map((item: any) => {
-    required(item.id, item.title, item.problem, item.buyer, item.experiment, item.uncertainty,
-      item.caseStudy, item.ontology, item.synthesis, item.recommendation);
-    const id = slug(item.id);
-    const key = problemKey(item);
+  const proposals = [], skipped = [];
+  for (const { assessment: detail, ...candidate } of data.candidates) {
+    required(candidate.id, candidate.title, candidate.problem, candidate.buyer);
+    const id = slug(candidate.id);
+    const key = problemKey(candidate);
     if (seen.has(id) || seen.has(key) || projects.some(p => p.id !== id && p.discovery?.key === key)) {
       throw new Error('Duplicate opportunity. Reuse its stable ID.');
     }
     seen.add(id);
     seen.add(key);
+    checkSources(candidate.sources, month);
+    const screen = candidate.screen;
+    const decision = screenCandidate(screen, candidate.sources, month);
+    citations([candidate.title, candidate.buyer, candidate.problem, screen.user, screen.niche,
+      screen.workflow, screen.outcome].join('\n'), new Set());
+    if (decision === 'reject' || decision === 'defer' || detail === null) {
+      skipped.push({ ...candidate, decision: decision === 'reject' ? 'reject' : 'defer' });
+      continue;
+    }
+    if (proposals.length === 2) throw new Error('Too many full assessments.');
+    const item = { ...detail, ...candidate };
     const old = projects.find(p => p.id === id);
     if (old && (old.state !== 'assessed' || old.paused || old.selected || old.target ||
         !old.discovery || old.discovery.month >= month || old.discovery.key !== key || old.description !== item.problem ||
         old.assessment?.revision !== 'reports-' + old.discovery.month)) {
       throw new Error('Only earlier active monthly assessments can be refreshed.');
     }
-    if ([item.caseStudy, item.synthesis, item.ontology].some(text => /\]\s*\(/.test(text))) {
-      throw new Error('Use source IDs in Markdown. The writer appends the links.');
-    }
-    checkEvidence(item, month);
-    return { item, process: old ? 'case-study-maintain' : 'case-study-create', options: financials(item, assessment, run.date) };
-  });
-  const input = { run, month, assessment, searchLog: data.searchLog, proposals };
+    checkAssessment(item);
+    const options = financials(item, assessment, run.date);
+    proposals.push({ item, decision, process: old ? 'case-study-maintain' : 'case-study-create', options });
+  }
+  const input = { run, month, assessment, searchLog: data.searchLog, skipped, proposals };
   return { ...input, inputRevision: hash(JSON.stringify(input)) };
 }
 
@@ -136,7 +147,8 @@ type Batch = ReturnType<typeof prepare>;
 function record(root: string, batch: Batch, proposal: any, review: any): Card {
   const { item, options } = proposal;
   const { run, month, assessment } = batch;
-  const { id, title, buyer, problem, experiment, uncertainty } = item;
+  const { id, title, buyer, problem, screen, pilot, uncertainty } = item;
+  const experiment = testPlan(pilot);
   const dir = projectPath(root, id);
   const local = (file: string) => path.join(dir, file);
   if (proposal.process === 'case-study-create') {
@@ -172,7 +184,9 @@ function record(root: string, batch: Batch, proposal: any, review: any): Card {
   }
   setBlock(local('.wiki/source-registry.md'), registry);
   const refs = '\n\n## References\n\n' + references.join('\n') + '\n';
-  write(local('case-study.md'), item.caseStudy + refs);
+  const summary = screenMarkdown(screen, buyer, proposal.decision, pilot, uncertainty);
+  const study = item.caseStudy + '\n\n' + summary + refs;
+  write(local('case-study.md'), study);
   write(local('wiki/ontology.md'), item.ontology + '\n');
   write(local('wiki/index.md'), '[Ontology](ontology.md)\n\n' + item.synthesis + refs);
   for (const { model, results } of options) {
@@ -183,9 +197,12 @@ function record(root: string, batch: Batch, proposal: any, review: any): Card {
   // Only public fields and supporting references belong in the catalogue.
   const sources = item.sources.map(({ publisher, title, url, published, locator, claim, limit }: any) =>
     ({ publisher, title, url, published, locator, claim, limit }));
-  const card = { id, title, buyer, problem, experiment, uncertainty, sources };
+  const card = {
+    id, title, buyer, user: screen.user, niche: screen.niche, workflow: screen.workflow,
+    outcome: screen.outcome, problem, experiment, uncertainty, sources
+  };
   const reviewPath = 'reviews/' + assessment + '.md';
-  const evidence = { ...review, assessment, reviewer: 'Codex ' + run.model, ...run, cardHash: hash(JSON.stringify(card)) };
+  const evidence = { ...review, assessment, reviewer: 'Codex ' + run.model, ...run, caseHash: hash(study), cardHash: hash(JSON.stringify(card)) };
   write(local(reviewPath), '# Assessment review\n\n' + fence(evidence));
   const p = block(local('project.md'));
   const next = new Date(run.date);
@@ -193,7 +210,7 @@ function record(root: string, batch: Batch, proposal: any, review: any): Card {
   p.review.nextDate = next.toISOString().slice(0, 10);
   Object.assign(p, {
     state: 'assessed', assessment: { revision: assessment, date: run.date, review: reviewPath },
-    recommendation: item.recommendation, uncertainty, nextAction: experiment,
+    recommendation: item.recommendation, uncertainty, nextAction: pilot.action,
     discovery: { month, key: problemKey(item) }
   });
   setBlock(local('project.md'), p);

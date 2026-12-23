@@ -36,10 +36,11 @@ More commands and examples: [Usage](docs/usage.md).
 
 ## Monthly opportunity catalogue
 
-A [scheduled Codex workflow](docs/automation.md#monthly-opportunities) finds
-recent consultancy reports, researches possible buyers and tests each proposal
-against independent evidence. It opens a draft PR with reviewed case studies
-and a website catalogue. Each entry links to the reports that support it.
+The [monthly workflow](docs/automation.md#monthly-opportunities) screens up to
+six report-backed ideas. It proposes up to two reviewed cases in a draft PR.
+Each [screen](processes/opportunity-screen.md) asks who pays, who does the work
+and what would change their decision. The catalogue links the original sources
+and gives each test a measurable target and a stop rule.
 
 ## Core skills
 

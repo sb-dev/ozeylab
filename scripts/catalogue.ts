@@ -1,5 +1,6 @@
 export type Card = {
-  id: string, title: string, buyer: string, problem: string, experiment: string, uncertainty: string,
+  id: string, title: string, buyer: string, user: string, niche: string, workflow: string, outcome: string,
+  problem: string, experiment: string, uncertainty: string,
   sources: { publisher: string, title: string, url: string, published: string, locator: string, claim: string, limit: string }[]
 };
 
@@ -26,7 +27,9 @@ function opportunity(card: Card, index: number) {
       <h2>${escapeHtml(card.title)}</h2>
       <p>${escapeHtml(card.problem)}</p>
       <dl>
-        <dt>Potential buyer</dt><dd>${escapeHtml(card.buyer)}</dd>
+        <dt>Potential buyer</dt><dd>${escapeHtml(card.buyer)} · ${escapeHtml(card.niche)}</dd>
+        <dt>Who does the work</dt><dd>${escapeHtml(card.user)} · ${escapeHtml(card.workflow)}</dd>
+        <dt>Proposed outcome</dt><dd>${escapeHtml(card.outcome)}</dd>
         <dt>Open question</dt><dd>${escapeHtml(card.uncertainty)}</dd>
         <dt>Proposed test</dt><dd>${escapeHtml(card.experiment)}</dd>
       </dl>

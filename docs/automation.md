@@ -60,15 +60,21 @@ Both workflows share the maintenance concurrency group.
 
 - **Research.** A read-only Codex job searches the original publishers in
   [the source list](../scripts/opportunities.ts) and follows the
-  [research process](../processes/monthly-opportunities.md). It proposes up to
-  two cases. Each needs a dated consultancy report from that month and separate
-  evidence from another organisation. The public workflow excludes BCG material.
-  A report provides context. It cannot establish demand for the proposed offer.
-- **Review.** Node checks dates, URLs, source IDs, citations, eligible records and
-  option coverage. It computes the financial scenarios. A second read-only
-  Codex job [checks the original sources and challenges the comparison](../processes/review-opportunities.md).
-  The review must pass with no findings for the exact input hash. This review
-  assesses source meaning. The script cannot verify what a website says.
+  [research process](../processes/monthly-opportunities.md). It screens up to
+  six candidates using the same [nine questions](../processes/opportunity-screen.md)
+  as manual commercial cases. A candidate needs a new original report from the
+  previous month. The public workflow excludes BCG material.
+- **Shortlist.** A failed criterion excludes the offer. An unclear scope or
+  niche defers it. Other concerns can justify a limited test. Codex explains
+  priority and supplies at most two full assessments. Each needs independent
+  primary evidence, a modelled alternative and a measurable pilot. Node
+  applies these rules before calculating scenarios or creating records.
+- **Review.** Node checks citations, scorecards, pilot limits, eligibility and
+  option coverage. A second read-only Codex job
+  [checks the original sources and challenges the comparison](../processes/review-opportunities.md).
+  It challenges exclusions as well as finalists. The review must pass with
+  no findings for the exact input hash. The reviewer checks meaning. The
+  script cannot verify what a website says.
 - **Proposal.** A clean job without a model key reconstructs the reviewed input,
   creates or revises project records, registers original source notes, writes
   the reviewed assessments and regenerates the portfolio index. It runs
@@ -84,9 +90,15 @@ remain untouched. Work requiring other financial profiles stays outside this run
 
 ### Review and publication
 
-Open the `opportunities-YYYY-MM` artefact for the search log, review, patch and
-standalone catalogue. Check the original links, dated claims, assumptions,
-proposed buyer test and costs. On merge, `catalogue/index.html` and
+Read the run summary for counts. Open `search.json` in the
+`opportunities-YYYY-MM` artefact for the reasons, sources and next evidence
+for deferred or rejected ideas. These ideas do not get project records. The
+full scorecards stay in the 35-day artefact. The combined search log and
+review can remain in Git with the finalists. The artefact includes the review and, for
+a successful proposal, the patch and catalogue. Check the original links,
+dated claims, assumptions, proposed test and costs.
+
+On merge, `catalogue/index.html` and
 `catalogue/opportunities.json` contain the latest accepted edition. Serve only
 that directory or read its JSON from the website build. No hosting or deployment
 is configured. Older editions remain in Git. The project records retain the cases.

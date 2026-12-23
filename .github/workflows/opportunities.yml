@@ -87,7 +87,7 @@ jobs:
         with: *clean
       - uses: *node
         with: *node-version
-      - name: Check sources and compute financial scenarios
+      - name: Check shortlists and sources before modelling finalists
         env:
           RESEARCH_DATE: ${{ needs.research.outputs.date }}
           RESEARCH: ${{ needs.research.outputs.research }}
@@ -163,6 +163,6 @@ jobs:
           test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
           url=$(gh pr create --draft --head "$branch" --base "$GITHUB_REF_NAME" \
             --title "Monthly opportunities from $MONTH" \
-            --body "Review the evidence, assumptions and proposed catalogue. No route has been selected. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+            --body "Review the sources, financial assumptions and pilot thresholds. See search.json in the run artefact for exclusions. No route has been selected. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
           test "$(gh pr view "$url" --json headRefOid --jq .headRefOid)" = "$(git rev-parse HEAD)"
           echo "Draft proposal $url" >> "$GITHUB_STEP_SUMMARY"

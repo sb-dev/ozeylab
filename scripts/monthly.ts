@@ -30,9 +30,15 @@ if (phase === 'start') {
   } else if (phase === 'propose') {
     const review = JSON.parse(env.REVIEW || '{}');
     writeJSON('outputs/review.json', review);
-    writeJSON('outputs/search.json', { month, run, searchLog: batch.searchLog, inputRevision: batch.inputRevision });
+    const shortlisted = batch.proposals.map(({ item, decision }) => ({ id: item.id, decision, screen: item.screen, sources: item.sources }));
+    writeJSON('outputs/search.json', {
+      month, run, searchLog: batch.searchLog, inputRevision: batch.inputRevision, shortlisted, skipped: batch.skipped
+    });
     lock(root, () => propose(root, batch, review));
     output('changed', String(batch.proposals.length > 0));
+    const rejected = batch.skipped.filter(c => c.decision === 'reject').length;
+    const counts = [shortlisted.length + ' proposed', (batch.skipped.length - rejected) + ' deferred', rejected + ' rejected'];
+    if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, counts.join(' · ') + '. See search.json for reasons.\n');
     if (!batch.proposals.length) console.log('No qualifying opportunities. Retained the previous catalogue.');
   } else throw new Error('Unknown monthly phase.');
 }

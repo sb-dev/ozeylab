@@ -50,6 +50,10 @@ export function validate(root: string, only?: string) {
         if (!p.assessment.review || !fs.existsSync(contained(dir, p.assessment.review))) throw new Error('Assessment needs a review record.');
         const review = block(contained(dir, p.assessment.review));
         if (review.result !== 'pass' || review.assessment !== p.assessment.revision || !review.reviewer || !review.inputRevision) throw new Error('Review must pass for the exact assessment.');
+        if (p.discovery && p.assessment.revision === 'reports-' + p.discovery.month &&
+            review.caseHash !== hash(read(path.join(dir, 'case-study.md')))) {
+          throw new Error('Monthly case differs from the reviewed version.');
+        }
         for (const s of registry.sources) if (s.versions.at(-1).incorporation === 'pending') throw new Error(`Assessment has pending source: ${s.id}`);
       }
       if (['selected', 'bootstrapped'].includes(p.state)) {
