@@ -23,6 +23,12 @@ Record an appropriate baseline and unknown budget or owner capacity.
 | Matching and transactions | Not assessed |
 | Goods and fulfilment | Not assessed |
 
+## Opportunity screen
+
+For a commercial offer, identify the payer, user, workflow, niche, outcome and
+current alternative. Record the nine findings, evidence and unresolved risks.
+Explain why this offer merits a test or what would warrant reconsideration.
+
 ## Complete alternatives
 
 For each serious option, use templates/option.md. Include the baseline.
@@ -36,6 +42,12 @@ Show downside, central, upside and no-sale outcomes where applicable.
 
 | Claim | Status | Source and revision | Consequence if wrong | Next evidence |
 | --- | --- | --- | --- | --- |
+
+## Proposed pilot
+
+Identify the option, testable claim, first deliverable and owner. Define the
+sample, minimum acceptable result, deadline, cash and owner time limits.
+State the stop rule. Record actual results separately with dated evidence.
 
 ## Bootstrap scope
 

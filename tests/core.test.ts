@@ -174,6 +174,37 @@ test('bootstrap creates model-specific workspaces and resumes without overwritin
   assert.throws(() => bootstrap(root, 'idea', root, 'software', 'a'.repeat(40)));
 });
 
+for (const objective of ['commercial', 'noncommercial']) {
+  test(`bootstrap plans the selected ${objective} outcome even when the proposed pilot differs`, t => {
+    const root = workspace(t);
+    const dir = createProject(root, 'idea', { description: 'Reconcile delivery records' });
+    const file = path.join(dir, 'project.md');
+    const selected = { option: 'manual-review', assessment: 'a002', decision: 'd001' };
+    setBlock(file, { ...block(file), objective, state: 'selected', selected,
+      assessment: { revision: selected.assessment }, recommendation: 'automated-feed' });
+    write(path.join(dir, 'case-study.md'), '## Proposed pilot\n\nTest automated-feed.\n');
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ozeylab-handover-'));
+    t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+    const target = path.join(base, 'target');
+    bootstrap(root, 'idea', target, 'services', fixtureCommit(root));
+    const docs = path.join(target, 'docs');
+    const operating = read(path.join(docs, 'operating-model-spec.md'));
+    const launch = read(path.join(docs, objective === 'commercial' ? 'commercial-launch-spec.md' : 'launch-spec.md'));
+    assert.match(read(path.join(docs, 'case-study-snapshot.md')), /Test automated-feed/);
+    for (const plan of [operating, launch]) {
+      assert.match(plan, /manual-review.*\(case-study-snapshot\.md\).*a002/);
+      assert.doesNotMatch(plan, /automated-feed/);
+    }
+    assert.match(operating, /approves exceptions/);
+    assert.match(launch, /success threshold and stop condition/);
+    if (objective === 'commercial') assert.match(operating, /delivery and payment/);
+    else {
+      assert.match(operating, /evidence of actual use/);
+      assert.doesNotMatch(operating + launch, /buyer|payment|sell/);
+    }
+  });
+}
+
 test('due queue excludes paused and closed projects', t => {
   const root = workspace(t);
   for (const id of ['due', 'paused', 'closed', 'future']) {
