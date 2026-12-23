@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CODEX_MODEL: gpt-6.2-astra
+  CODEX_MODEL: gpt-6.3-astra
   CODEX_EFFORT: high
 
 jobs:

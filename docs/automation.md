@@ -48,8 +48,9 @@ Both workflows share the maintenance concurrency group.
 ### Enable
 
 1. Set the Actions secret `OPENAI_API_KEY` for a project with access to
-   `gpt-6.2-astra` and live web search. Set provider spending controls first.
-   Each run can use two paid Codex sessions with multiple search requests.
+   `gpt-6.3-astra` and live web search. Set provider spending controls first.
+   Research and review each use high reasoning effort. A run can use two
+   paid Codex sessions with multiple search requests.
 2. Allow the repository's `GITHUB_TOKEN` to create pull requests in Settings →
    Actions → General. The workflow never approves or merges a PR.
 3. After merge, start **Monthly opportunities** from Actions on the default
